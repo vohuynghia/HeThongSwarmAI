@@ -1,127 +1,139 @@
-using System.Collections;
+﻿using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class DashGhostTrail : MonoBehaviour
 {
 	[Header("Ghost Settings")]
-	[SerializeField] private Material _ghostMaterial;       // Material ph�t s�ng t?o ? B??c 1
-	[SerializeField] private float _ghostInterval = 0.04f;   // Kho?ng c�ch th?i gian sinh m?i b�ng ma
-	[SerializeField] private float _ghostLifetime = 0.35f;   // Th?i gian t?n t?i c?a b�ng ma
-	[SerializeField] private Color _ghostColor = new Color(0f, 0.8f, 1f, 0.7f); // M�u b�ng (RGBA)
+	[Tooltip("Kéo đối tượng PlayerModel (chứa toàn bộ robot) vào đây")]
+	[SerializeField] private Transform _modelTransform;
+	[SerializeField] private float _ghostLifetime = 0.35f;
+	[SerializeField] private float _spawnInterval = 0.04f;
+	[SerializeField] private Material _ghostMaterial;
 
-	private SkinnedMeshRenderer[] _skinnedMeshRenderers;
-	private MeshRenderer[] _meshRenderers;
-	private Coroutine _ghostCoroutine;
+	private bool _isGenerating;
 
 	private void Awake()
 	{
-		// L?y to�n b? renderers trong m� h�nh nh�n v?t
-		_skinnedMeshRenderers = GetComponentsInChildren<SkinnedMeshRenderer>();
-		_meshRenderers = GetComponentsInChildren<MeshRenderer>();
+		if (_modelTransform == null)
+		{
+			// Tự động tìm kiếm nếu chưa kéo thả
+			_modelTransform = transform.Find("PlayerModel");
+			if (_modelTransform == null) _modelTransform = transform;
+		}
 	}
 
-	/// <summary>
-	/// B?t ??u t?o chu?i b�ng ma
-	/// </summary>
 	public void StartGhostTrail()
 	{
-		if (_ghostCoroutine != null)
-			StopCoroutine(_ghostCoroutine);
-
-		_ghostCoroutine = StartCoroutine(GenerateGhostRoutine());
+		if (_isGenerating) return;
+		_isGenerating = true;
+		StartCoroutine(SpawnGhostRoutine());
 	}
 
-	/// <summary>
-	/// D?ng t?o b�ng ma
-	/// </summary>
 	public void StopGhostTrail()
 	{
-		if (_ghostCoroutine != null)
+		_isGenerating = false;
+	}
+
+	private IEnumerator SpawnGhostRoutine()
+	{
+		while (_isGenerating)
 		{
-			StopCoroutine(_ghostCoroutine);
-			_ghostCoroutine = null;
+			CreateGhost();
+			yield return new WaitForSeconds(_spawnInterval);
 		}
 	}
 
-	private IEnumerator GenerateGhostRoutine()
+	private void CreateGhost()
 	{
-		while (true)
-		{
-			CreateGhostSnapshot();
-			yield return new WaitForSeconds(_ghostInterval);
-		}
-	}
+		if (_modelTransform == null) return;
 
-	private void CreateGhostSnapshot()
-	{
-		// 1. X? l� nh�n v?t c� g?n x??ng c? ??ng (SkinnedMeshRenderer)
-		if (_skinnedMeshRenderers != null && _skinnedMeshRenderers.Length > 0)
+		// 1. NHÂN BẢN trực tiếp toàn bộ PlayerModel hiện tại
+		GameObject ghostObj = Instantiate(_modelTransform.gameObject, _modelTransform.position, _modelTransform.rotation);
+
+		// 2. Khóa cứng scale theo đúng scale của nhân vật gốc (Ví dụ: 0.3)
+		ghostObj.name = "GhostFrame";
+		ghostObj.transform.localScale = _modelTransform.lossyScale;
+
+		// 3. VÔ HIỆU HÓA các thành phần điều khiển, vật lý và âm thanh để tránh lỗi
+		// Tắt Animator để "đóng băng" tư thế lướt của robot tại đúng tích tắc đó
+		Animator ghostAnimator = ghostObj.GetComponentInChildren<Animator>();
+		if (ghostAnimator != null)
 		{
-			foreach (var smr in _skinnedMeshRenderers)
+			ghostAnimator.enabled = false;
+		}
+
+		// Tắt toàn bộ Collider, RigidBody, Script, Particle... trên bản sao
+		foreach (var comp in ghostObj.GetComponentsInChildren<Component>())
+		{
+			if (comp is Transform || comp is Renderer || comp is MeshFilter)
 			{
-				if (!smr.gameObject.activeInHierarchy) continue;
-
-				GameObject ghostObj = new GameObject("Ghost_Snapshot");
-				ghostObj.transform.position = smr.transform.position;
-				ghostObj.transform.rotation = smr.transform.rotation;
-				ghostObj.transform.localScale = smr.transform.lossyScale;
-
-				MeshFilter mf = ghostObj.AddComponent<MeshFilter>();
-				MeshRenderer mr = ghostObj.AddComponent<MeshRenderer>();
-
-				Mesh bakedMesh = new Mesh();
-				smr.BakeMesh(bakedMesh); // Ch?p l?i t? th? khung x??ng ch�nh x�c t?i frame hi?n t?i
-				mf.mesh = bakedMesh;
-
-				mr.material = _ghostMaterial;
-				mr.material.color = _ghostColor;
-
-				StartCoroutine(FadeAndDestroy(ghostObj, mr, bakedMesh));
+				continue; // Giữ lại những cái cần để hiển thị hình ảnh
 			}
+
+			// Tắt hoặc xóa các thành phần phi vật lý khác
+			if (comp is Behaviour behaviour) behaviour.enabled = false;
+			else if (comp is Collider col) col.enabled = false;
+			else if (comp is Rigidbody rb) Destroy(rb);
 		}
-		// 2. X? l� nh�n v?t d?ng kh?i t?nh ho?c ph? ki?n g?n ngo�i (MeshRenderer th�ng th??ng)
-		else if (_meshRenderers != null && _meshRenderers.Length > 0)
+
+		// 4. ÁP VẬT LIỆU GHOST LÊN TẤT CẢ CÁC BỘ PHẬN
+		List<Material> ghostMaterials = new List<Material>();
+		foreach (var ren in ghostObj.GetComponentsInChildren<Renderer>())
 		{
-			foreach (var mrItem in _meshRenderers)
+			if (ren == null) continue;
+
+			// Thay thế vật liệu mặc định bằng vật liệu bóng mờ (Fade/Translucent)
+			if (_ghostMaterial != null)
 			{
-				if (!mrItem.gameObject.activeInHierarchy) continue;
-				MeshFilter originalFilter = mrItem.GetComponent<MeshFilter>();
-				if (originalFilter == null) continue;
-
-				GameObject ghostObj = new GameObject("Ghost_Snapshot");
-				ghostObj.transform.position = mrItem.transform.position;
-				ghostObj.transform.rotation = mrItem.transform.rotation;
-				ghostObj.transform.localScale = mrItem.transform.lossyScale;
-
-				MeshFilter mf = ghostObj.AddComponent<MeshFilter>();
-				MeshRenderer mr = ghostObj.AddComponent<MeshRenderer>();
-
-				mf.mesh = originalFilter.sharedMesh;
-				mr.material = _ghostMaterial;
-				mr.material.color = _ghostColor;
-
-				StartCoroutine(FadeAndDestroy(ghostObj, mr, null));
+				Material[] mats = new Material[ren.sharedMaterials.Length];
+				for (int i = 0; i < mats.Length; i++)
+				{
+					mats[i] = _ghostMaterial;
+				}
+				ren.materials = mats;
 			}
+
+			ghostMaterials.AddRange(ren.materials);
 		}
+
+		// Tự động hủy đối tượng vệt bóng
+		Destroy(ghostObj, _ghostLifetime);
+
+		// Chạy hiệu ứng nhạt dần (Fade out)
+		StartCoroutine(FadeGhost(ghostObj, ghostMaterials));
 	}
 
-	private IEnumerator FadeAndDestroy(GameObject ghostObj, MeshRenderer mr, Mesh bakedMesh)
+	private IEnumerator FadeGhost(GameObject ghost, List<Material> materials)
 	{
-		float timer = _ghostLifetime;
-		Color initialColor = mr.material.color;
+		float elapsed = 0f;
 
-		while (timer > 0)
+		while (elapsed < _ghostLifetime)
 		{
-			timer -= Time.deltaTime;
-			float alpha = Mathf.Lerp(0, initialColor.a, timer / _ghostLifetime);
-			mr.material.color = new Color(initialColor.r, initialColor.g, initialColor.b, alpha);
+			if (ghost == null) yield break;
+
+			elapsed += Time.deltaTime;
+			float alpha = Mathf.Lerp(1f, 0f, elapsed / _ghostLifetime);
+
+			foreach (var mat in materials)
+			{
+				if (mat == null) continue;
+
+				// Đồng bộ độ mờ cho các loại shader khác nhau
+				if (mat.HasProperty("_Color"))
+				{
+					Color col = mat.color;
+					col.a = alpha;
+					mat.color = col;
+				}
+				else if (mat.HasProperty("_BaseColor"))
+				{
+					Color col = mat.GetColor("_BaseColor");
+					col.a = alpha;
+					mat.SetColor("_BaseColor", col);
+				}
+			}
 			yield return null;
 		}
-
-		// D?n d?p b? nh? Mesh ?� bake ?? tr�nh r� r? RAM (Memory Leak)
-		if (bakedMesh != null)
-			Destroy(bakedMesh);
-
-		Destroy(ghostObj);
 	}
 }
