@@ -15,7 +15,7 @@ MonoBehaviour:
   BuildingName: Sniper Turret
   Description: "Th\xE1p t\u1EA7m xa, s\xE1t th\u01B0\u01A1ng cao, b\u1EAFn ch\u1EADm"
   Icon: {fileID: 0}
-  Category: 1
+  Category: 2
   Width: 1
   Height: 1
   CarboniumCost: 80
@@ -27,5 +27,7 @@ MonoBehaviour:
   Damage: 40
   FireRate: 0.5
   Range: 25
-  EnergyUpkeep: 10
+  EnergyUpkeep: 15
   Prefab: {fileID: 6257041274305386354, guid: 6ea08f2a0e3513a46acd4991b9e86957, type: 3}
+  _energyProduction: 0
+  _powerRadius: 0

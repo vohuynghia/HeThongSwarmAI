@@ -16,7 +16,7 @@ MonoBehaviour:
   Description: "Th\xE1p ph\xF2ng th\u1EE7 c\u01A1 b\u1EA3n, b\u1EAFn \u0111\u1EA1n
     t\u1ED1c \u0111\u1ED9 cao"
   Icon: {fileID: 0}
-  Category: 1
+  Category: 2
   Width: 1
   Height: 1
   CarboniumCost: 50
@@ -24,8 +24,11 @@ MonoBehaviour:
   EnergyCost: 0
   Requirement: None
   Health: 100
+  BuildTime: 5
   Damage: 15
   FireRate: 1
   Range: 14
-  EnergyUpkeep: 5
+  EnergyUpkeep: 10
   Prefab: {fileID: 7110154740413769812, guid: 82408a3067a401a479c6f005180ea759, type: 3}
+  _energyProduction: 0
+  _powerRadius: 0

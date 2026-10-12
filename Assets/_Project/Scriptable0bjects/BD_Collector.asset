@@ -27,5 +27,7 @@ MonoBehaviour:
   Damage: 0
   FireRate: 0
   Range: 0
-  EnergyUpkeep: 3
+  EnergyUpkeep: 15
   Prefab: {fileID: 312894564011032502, guid: 283ba9be0663d1a418af01802d57f725, type: 3}
+  _energyProduction: 0
+  _powerRadius: 0

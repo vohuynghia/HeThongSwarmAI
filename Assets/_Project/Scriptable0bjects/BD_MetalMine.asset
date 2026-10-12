@@ -23,8 +23,11 @@ MonoBehaviour:
   EnergyCost: 0
   Requirement: None
   Health: 100
+  BuildTime: 5
   Damage: 0
   FireRate: 0
   Range: 0
-  EnergyUpkeep: 3
+  EnergyUpkeep: 15
   Prefab: {fileID: 5281502823378141232, guid: e986c3b9a61c8ff4daa658a7b2d8f113, type: 3}
+  _energyProduction: 0
+  _powerRadius: 0

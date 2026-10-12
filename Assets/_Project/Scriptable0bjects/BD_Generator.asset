@@ -15,7 +15,7 @@ MonoBehaviour:
   BuildingName: Power Generator
   Description: "T\u1EA1o ra Energy cho to\xE0n b\u1ED9 c\u0103n c\u1EE9"
   Icon: {fileID: 0}
-  Category: 3
+  Category: 1
   Width: 1
   Height: 1
   CarboniumCost: 60
@@ -29,3 +29,5 @@ MonoBehaviour:
   Range: 0
   EnergyUpkeep: 0
   Prefab: {fileID: 5568129290318463566, guid: f52344cd6cddc504e94a382ca6ea2cf8, type: 3}
+  _energyProduction: 30
+  _powerRadius: 8

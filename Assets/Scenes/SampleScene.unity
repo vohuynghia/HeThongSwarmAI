@@ -507,7 +507,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 75826a2784fbac749b73fc7fc55551e0, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f0fe6492dc16f0d4eab6cfddbd988616, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1041,7 +1041,7 @@ GameObject:
   - component: {fileID: 282905021}
   - component: {fileID: 282905023}
   m_Layer: 5
-  m_Name: Tab_Defense
+  m_Name: Tab_Energy
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1749,8 +1749,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuildingToolbarManager
   _tabMainBase: {fileID: 1420782777}
-  _tabAttack: {fileID: 850115660}
-  _tabDefense: {fileID: 282905023}
+  _tabEnergy: {fileID: 282905023}
+  _tabDefense: {fileID: 850115660}
   _tabResource: {fileID: 1146655941}
   _tabRepair: {fileID: 873196095}
   _moveButtonObj: {fileID: 1687851814}
@@ -1765,6 +1765,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8098f2fb81e578a47a29b4c2116e10c5, type: 2}
   - {fileID: 11400000, guid: 4d0bdbf2c15eeb449a63da544c9362d3, type: 2}
   - {fileID: 11400000, guid: 2ac6eaccaa73fec419d318134879f9db, type: 2}
+  - {fileID: 11400000, guid: f76a1cf2b07ea5d4ab8cd72ba9192aed, type: 2}
+  - {fileID: 11400000, guid: af970348291c8894786e12c51798f883, type: 2}
   _selectedTabColor: {r: 0.3, g: 0.6, b: 1, a: 1}
   _normalTabColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   _panelRect: {fileID: 0}
@@ -1956,7 +1958,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 70, y: 60}
+  m_SizeDelta: {x: 55, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &417643462
 MonoBehaviour:
@@ -1978,7 +1980,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 54e2dca5981950847a7b29601d19f6f9, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 10b72b7969911c140be7e43b7e260e85, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2272,8 +2274,8 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1420782776}
-  - {fileID: 850115657}
   - {fileID: 282905020}
+  - {fileID: 850115657}
   - {fileID: 1146655938}
   - {fileID: 873196092}
   m_Father: {fileID: 407387288}
@@ -2640,6 +2642,50 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -180}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &693437621
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 693437623}
+  - component: {fileID: 693437622}
+  m_Layer: 0
+  m_Name: PowerGridManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &693437622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 693437621}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 789fedbf6d9d1214795aaf20e0643c28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PowerGridManager
+--- !u!4 &693437623
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 693437621}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 357.75058, y: 0.00002, z: 127.41376}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &703875781
 GameObject:
   m_ObjectHideFlags: 0
@@ -3171,7 +3217,7 @@ GameObject:
   - component: {fileID: 850115658}
   - component: {fileID: 850115660}
   m_Layer: 5
-  m_Name: Tab_Attack
+  m_Name: Tab_Defense
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4476,7 +4522,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 63769d6bd005c6b4cac6055238d40380, type: 3}
+  m_Sprite: {fileID: 21300000, guid: e04803f7eb7b3464f902717e33cc186b, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -4873,7 +4919,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 62fc1ea21dcba574780c6b96c865b2ec, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 4179057734d27c1459ad433da0fe1dbf, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6847,7 +6893,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 4a4b1a883fe0250419909655cc86b5a4, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 5373a09a79fe7b54abf3f163cfbe2f87, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7640,10 +7686,11 @@ SceneRoots:
   - {fileID: 330585546}
   - {fileID: 410087041}
   - {fileID: 832575519}
+  - {fileID: 1060193400}
   - {fileID: 684365735}
   - {fileID: 1379418659}
-  - {fileID: 1060193400}
   - {fileID: 1725446479}
+  - {fileID: 693437623}
   - {fileID: 1332957625}
   - {fileID: 1416190790}
   - {fileID: 1962185019}

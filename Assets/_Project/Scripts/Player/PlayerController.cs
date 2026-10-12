@@ -6,13 +6,18 @@ public class PlayerController : MonoBehaviour
 {
 	[Header("Movement")]
 	[SerializeField] private float _moveSpeed = 8f;
+	[SerializeField] private float _turnLegsSpeed = 720f;
+
+	[Header("Visual References")]
+	[Tooltip("Kéo đối tượng PlayerModel (chân/model robot) vào đây")]
+	[SerializeField] private Transform _modelTransform;
 
 	[Header("Dash Settings")]
 	[SerializeField] private KeyCode _dashKey = KeyCode.Space;
-	[SerializeField] private float _dashSpeed = 22f;         
-	[SerializeField] private float _dashDuration = 0.2f;       
-	[SerializeField] private float _dashCooldown = 1.0f;      
-	[SerializeField] private bool _enableInvulnerability = true; // Bất tử khi lướt (I-Frames)
+	[SerializeField] private float _dashSpeed = 22f;
+	[SerializeField] private float _dashDuration = 0.2f;
+	[SerializeField] private float _dashCooldown = 1.0f;
+	[SerializeField] private bool _enableInvulnerability = true;
 
 	private Rigidbody _rb;
 	private Animator _animator;
@@ -27,6 +32,7 @@ public class PlayerController : MonoBehaviour
 	private int _dashingLayer;
 
 	public bool IsDashing => _isDashing;
+	public Vector3 MoveDirection => _moveDirection;
 
 	private DashGhostTrail _ghostTrail;
 
@@ -39,6 +45,9 @@ public class PlayerController : MonoBehaviour
 		_animator = GetComponentInChildren<Animator>();
 		_healthSystem = GetComponent<HealthSystem>();
 
+		if (_modelTransform == null && _animator != null)
+			_modelTransform = _animator.transform;
+
 		_originalLayer = gameObject.layer;
 		_dashingLayer = LayerMask.NameToLayer("PlayerDashing");
 		_ghostTrail = GetComponent<DashGhostTrail>();
@@ -50,8 +59,11 @@ public class PlayerController : MonoBehaviour
 		float v = Input.GetAxisRaw("Vertical");
 		_moveDirection = new Vector3(h, 0, v).normalized;
 
+		// Truyền tốc độ sang Animator
 		if (_animator != null)
+		{
 			_animator.SetFloat("Speed", _moveDirection.magnitude);
+		}
 
 		// Kích hoạt lướt
 		if (Input.GetKeyDown(_dashKey) && CanDash())
@@ -64,7 +76,6 @@ public class PlayerController : MonoBehaviour
 	{
 		if (_isDashing)
 		{
-			// Trong khi lướt: di chuyển theo hướng dash với tốc độ cao, giữ nguyên vận tốc trục Y
 			Vector3 dashVelocity = _dashDirection * _dashSpeed;
 			dashVelocity.y = _rb.linearVelocity.y;
 			_rb.linearVelocity = dashVelocity;
@@ -76,6 +87,12 @@ public class PlayerController : MonoBehaviour
 		velocity.y = _rb.linearVelocity.y;
 		_rb.linearVelocity = velocity;
 
+		// Xoay CHÂN / NỬA DƯỚI theo hướng di chuyển phím W, A, S, D
+		if (_moveDirection.sqrMagnitude > 0.01f && _modelTransform != null)
+		{
+			Quaternion targetRotation = Quaternion.LookRotation(_moveDirection);
+			_modelTransform.rotation = Quaternion.RotateTowards(_modelTransform.rotation, targetRotation, _turnLegsSpeed * Time.fixedDeltaTime);
+		}
 	}
 
 	private bool CanDash()
@@ -88,7 +105,6 @@ public class PlayerController : MonoBehaviour
 		_isDashing = true;
 		_nextDashTime = Time.time + _dashCooldown;
 
-		// Bật hiệu ứng vệt mờ
 		if (_ghostTrail != null)
 			_ghostTrail.StartGhostTrail();
 
@@ -99,7 +115,7 @@ public class PlayerController : MonoBehaviour
 			_dashDirection = _moveDirection;
 		else
 		{
-			_dashDirection = transform.forward;
+			_dashDirection = _modelTransform != null ? _modelTransform.forward : transform.forward;
 			_dashDirection.y = 0;
 			_dashDirection.Normalize();
 		}
@@ -112,7 +128,6 @@ public class PlayerController : MonoBehaviour
 
 		yield return new WaitForSeconds(_dashDuration);
 
-		// Tắt hiệu ứng vệt mờ khi hết thời gian lướt
 		if (_ghostTrail != null)
 			_ghostTrail.StopGhostTrail();
 
