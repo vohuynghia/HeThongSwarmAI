@@ -365,10 +365,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 65d08b26b1a7e6e4a896f2d5c3511283, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Turret
-  _data: {fileID: 11400000, guid: 291e5cbdc2b97f34a8c0494c0515a643, type: 2}
-  _gunPivot: {fileID: 7376558725037844161}
-  _firePoint: {fileID: 9082800502553143511}
+  _lifecycle: {fileID: 0}
+  _noPowerIndicator: {fileID: 0}
+  _turretHead: {fileID: 0}
+  _range: 10
+  _rotationSpeed: 8
+  _enemyLayer:
+    serializedVersion: 2
+    m_Bits: 0
   _projectilePrefab: {fileID: 8248312638229195157, guid: 7531cc37216d2264b87f69ea0318bf55, type: 3}
+  _firePoint: {fileID: 9082800502553143511}
+  _fireRate: 1
+  _bulletSpeed: 25
+  _damage: 20
 --- !u!65 &6229800309373420673
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -424,6 +433,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d6747bff70b6db438007b3a88c37d1d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlacedBuildingInfo
+  _data: {fileID: 0}
+  _gridPosition: {x: 0, y: 0, z: 0}
 --- !u!114 &3334102678879270015
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -439,3 +450,6 @@ MonoBehaviour:
   _hologramMaterial: {fileID: 2100000, guid: c20032a2ecddb1e48913f5be08e1b726, type: 2}
   _ruinedColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   _ruinedFireVfxPrefab: {fileID: 0}
+  _noPowerPrefab: {fileID: 7986688279003696172, guid: 842682f2b82e92f40a011f7f6f2ed1ba, type: 3}
+  _iconHeightOffset: 2.5
+  _startActive: 0

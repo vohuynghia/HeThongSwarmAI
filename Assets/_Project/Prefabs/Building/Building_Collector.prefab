@@ -167,6 +167,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d6747bff70b6db438007b3a88c37d1d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlacedBuildingInfo
+  _data: {fileID: 0}
+  _gridPosition: {x: 0, y: 0, z: 0}
 --- !u!114 &6784369430845078354
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182,3 +184,6 @@ MonoBehaviour:
   _hologramMaterial: {fileID: 2100000, guid: c20032a2ecddb1e48913f5be08e1b726, type: 2}
   _ruinedColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   _ruinedFireVfxPrefab: {fileID: 0}
+  _noPowerPrefab: {fileID: 7986688279003696172, guid: 842682f2b82e92f40a011f7f6f2ed1ba, type: 3}
+  _iconHeightOffset: 2.5
+  _startActive: 0

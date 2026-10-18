@@ -167,7 +167,9 @@ MonoBehaviour:
   _hologramMaterial: {fileID: 0}
   _ruinedColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   _ruinedFireVfxPrefab: {fileID: 0}
-  _noPowerIcon: {fileID: 0}
+  _noPowerPrefab: {fileID: 7986688279003696172, guid: 842682f2b82e92f40a011f7f6f2ed1ba, type: 3}
+  _iconHeightOffset: 2.5
+  _startActive: 0
 --- !u!114 &5398395709779227245
 MonoBehaviour:
   m_ObjectHideFlags: 0

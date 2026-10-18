@@ -19,7 +19,14 @@ public class BuildingLifecycle : MonoBehaviour
 	[SerializeField] private GameObject _ruinedFireVfxPrefab;
 
 	[Header("Power Settings")]
-	[SerializeField] private GameObject _noPowerIcon; // Icon tia sét đỏ hiển thị khi mất điện (nếu có)
+	[Tooltip("Kéo file Prefab NoPowerIndicator vào đây")]
+	[SerializeField] private GameObject _noPowerPrefab; 
+	[Tooltip("Độ cao của icon so với mặt đất/công trình")]
+	[SerializeField] private float _iconHeightOffset = 2.5f;
+
+	[Header("Placement Mode")]
+	[Tooltip("Tích chọn nếu công trình này được đặt sẵn trên Scene từ trước")]
+	[SerializeField] private bool _startActive = false;
 
 	public BuildingState State { get; private set; } = BuildingState.Constructing;
 	public float ConstructionProgress { get; private set; }
@@ -27,20 +34,23 @@ public class BuildingLifecycle : MonoBehaviour
 
 	private PlacedBuildingInfo _buildingInfo;
 	private HealthSystem _healthSystem;
+	private GameObject _spawnedNoPowerIcon;
 
 	private struct RendererData
 	{
 		public Renderer renderer;
 		public Material[] originalMaterials;
 	}
-	private List<RendererData> _renderersData = new List<RendererData>();
+	private readonly List<RendererData> _renderersData = new List<RendererData>();
 	private GameObject _activeFireVfx;
 	private TextMeshPro _worldCountdownText;
+	private MaterialPropertyBlock _propBlock;
 
 	private void Awake()
 	{
 		_buildingInfo = GetComponent<PlacedBuildingInfo>();
 		_healthSystem = GetComponent<HealthSystem>();
+		_propBlock = new MaterialPropertyBlock();
 		CacheRenderers();
 	}
 
@@ -66,6 +76,12 @@ public class BuildingLifecycle : MonoBehaviour
 		{
 			_healthSystem.OnDeath.AddListener(OnBuildingDestroyed);
 		}
+
+		// Nếu công trình được đặt sẵn trong Scene từ Editor
+		if (_startActive && State == BuildingState.Constructing)
+		{
+			SetActiveInstantly();
+		}
 	}
 
 	private void OnDestroy()
@@ -75,7 +91,6 @@ public class BuildingLifecycle : MonoBehaviour
 			_healthSystem.OnDeath.RemoveListener(OnBuildingDestroyed);
 		}
 
-		// Rút khỏi mạng lưới điện khi bị bán hoặc xóa
 		if (PowerGridManager.Instance != null)
 		{
 			PowerGridManager.Instance.UnregisterBuilding(this);
@@ -90,7 +105,7 @@ public class BuildingLifecycle : MonoBehaviour
 		CacheRenderers();
 		State = BuildingState.Active;
 		RestoreOriginalVisual();
-		SetFunctionalityEnabled(true);
+		SetFunctionalityEnabled(IsPowered);
 
 		if (PowerGridManager.Instance != null)
 			PowerGridManager.Instance.RegisterBuilding(this);
@@ -139,12 +154,11 @@ public class BuildingLifecycle : MonoBehaviour
 	{
 		State = BuildingState.Active;
 		RestoreOriginalVisual();
-		SetFunctionalityEnabled(true);
+		SetFunctionalityEnabled(IsPowered);
 
 		if (_worldCountdownText != null)
 			Destroy(_worldCountdownText.gameObject);
 
-		// Đăng ký vào mạng lưới điện khi bắt đầu hoạt động
 		if (PowerGridManager.Instance != null)
 			PowerGridManager.Instance.RegisterBuilding(this);
 
@@ -157,6 +171,7 @@ public class BuildingLifecycle : MonoBehaviour
 	{
 		State = BuildingState.Ruined;
 		SetFunctionalityEnabled(false);
+		UpdatePowerIndicator(false);
 		ApplyRuinedVisual();
 
 		if (_ruinedFireVfxPrefab != null && _activeFireVfx == null)
@@ -164,7 +179,6 @@ public class BuildingLifecycle : MonoBehaviour
 			_activeFireVfx = Instantiate(_ruinedFireVfxPrefab, transform.position, Quaternion.identity, transform);
 		}
 
-		// Rút khỏi mạng lưới điện khi công trình sập
 		if (PowerGridManager.Instance != null)
 			PowerGridManager.Instance.UnregisterBuilding(this);
 
@@ -177,7 +191,7 @@ public class BuildingLifecycle : MonoBehaviour
 
 		State = BuildingState.Active;
 		RestoreOriginalVisual();
-		SetFunctionalityEnabled(true);
+		SetFunctionalityEnabled(IsPowered);
 
 		if (_activeFireVfx != null)
 		{
@@ -185,7 +199,6 @@ public class BuildingLifecycle : MonoBehaviour
 			_activeFireVfx = null;
 		}
 
-		// Đăng ký lại vào mạng lưới điện khi hồi sinh
 		if (PowerGridManager.Instance != null)
 			PowerGridManager.Instance.RegisterBuilding(this);
 
@@ -201,22 +214,46 @@ public class BuildingLifecycle : MonoBehaviour
 	{
 		IsPowered = powered;
 
-		if (_noPowerIcon != null)
-			_noPowerIcon.SetActive(!powered && State == BuildingState.Active);
-
+		// Quản lý hiển thị icon mất điện
+		UpdatePowerIndicator(!powered && State == BuildingState.Active);
 		SetFunctionalityEnabled(powered && State == BuildingState.Active);
 	}
 
 	private void SetFunctionalityEnabled(bool isEnabled)
 	{
-		if (TryGetComponent<Turret>(out var turret))
+		var turret = GetComponentInChildren<Turret>();
+		if (turret != null)
 			turret.enabled = isEnabled;
 
-		if (TryGetComponent<ResourceCollector>(out var collector))
+		var collector = GetComponentInChildren<ResourceCollector>();
+		if (collector != null)
 			collector.enabled = isEnabled;
 
-		if (TryGetComponent<Collider>(out var col))
+		var colliders = GetComponentsInChildren<Collider>();
+		foreach (var col in colliders)
+		{
 			col.enabled = (State != BuildingState.Ruined);
+		}
+	}
+
+	private void UpdatePowerIndicator(bool show)
+	{
+		if (show)
+		{
+			if (_spawnedNoPowerIcon == null && _noPowerPrefab != null)
+			{
+				_spawnedNoPowerIcon = Instantiate(_noPowerPrefab, transform);
+				_spawnedNoPowerIcon.transform.localPosition = Vector3.up * _iconHeightOffset;
+			}
+
+			if (_spawnedNoPowerIcon != null)
+				_spawnedNoPowerIcon.SetActive(true);
+		}
+		else
+		{
+			if (_spawnedNoPowerIcon != null)
+				_spawnedNoPowerIcon.SetActive(false);
+		}
 	}
 
 	private void ApplyHologramVisual()
@@ -235,16 +272,15 @@ public class BuildingLifecycle : MonoBehaviour
 
 	private void ApplyRuinedVisual()
 	{
+		if (_propBlock == null) _propBlock = new MaterialPropertyBlock();
+
 		foreach (var data in _renderersData)
 		{
 			if (data.renderer == null) continue;
-			foreach (var mat in data.renderer.materials)
-			{
-				if (mat.HasProperty("_BaseColor"))
-					mat.SetColor("_BaseColor", _ruinedColor);
-				else if (mat.HasProperty("_Color"))
-					mat.SetColor("_Color", _ruinedColor);
-			}
+			data.renderer.GetPropertyBlock(_propBlock);
+			_propBlock.SetColor("_BaseColor", _ruinedColor);
+			_propBlock.SetColor("_Color", _ruinedColor);
+			data.renderer.SetPropertyBlock(_propBlock);
 		}
 	}
 
@@ -252,8 +288,9 @@ public class BuildingLifecycle : MonoBehaviour
 	{
 		foreach (var data in _renderersData)
 		{
-			if (data.renderer != null)
-				data.renderer.sharedMaterials = data.originalMaterials;
+			if (data.renderer == null) continue;
+			data.renderer.sharedMaterials = data.originalMaterials;
+			data.renderer.SetPropertyBlock(null);
 		}
 	}
 
