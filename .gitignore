@@ -76,3 +76,6 @@ crashlytics-build.properties
 
 # End of https://www.toptal.com/developers/gitignore/api/unity
 *[Ss]ource[Ff]ile.zip
+Assets/MediumMechStriker/MediumMechStrikerHDRPMaterials.unitypackage
+Assets/MediumMechStriker/Textures/MediumMechStriker/MediumMechStrikerPBRMetalness.tga
+Assets/MediumMechStriker/Textures/ScifiMechPresentation/ScifiMechPresentationPBRMetalness.tga
