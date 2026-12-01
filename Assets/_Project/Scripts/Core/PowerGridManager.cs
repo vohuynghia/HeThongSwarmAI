@@ -8,17 +8,57 @@ public class PowerGridManager : MonoBehaviour
 	private readonly List<EnergyNode> _allNodes = new();
 	private readonly List<BuildingLifecycle> _registeredBuildings = new();
 
+	[Header("Energy Storage Settings")]
+	[SerializeField] private float _baseEnergyStorage = 500f; // Pin mặc định của MainBase
+	[SerializeField] private float _startingStoredEnergy = 250f;
+
 	public int TotalProduction { get; private set; }
 	public int TotalConsumption { get; private set; }
 	public int NetEnergy => TotalProduction - TotalConsumption;
+
+	public float CurrentStoredEnergy { get; private set; }
+	public float MaxEnergyStorage { get; private set; }
+
+	private float _tickTimer;
+	private bool _wasPoweredLastTick = true;
 
 	private void Awake()
 	{
 		if (Instance != null && Instance != this) { Destroy(gameObject); return; }
 		Instance = this;
+		MaxEnergyStorage = _baseEnergyStorage;
+		CurrentStoredEnergy = Mathf.Clamp(_startingStoredEnergy, 0f, MaxEnergyStorage);
 	}
 
-	// ================== QUẢN LÝ NODE ĐIỆN & DÂY NỐI ==================
+	private void Update()
+	{
+		// Cập nhật nạp/xả Pin mỗi giây (1.0s)
+		_tickTimer += Time.deltaTime;
+		if (_tickTimer >= 1f)
+		{
+			_tickTimer -= 1f;
+			ProcessEnergyStorageTick();
+		}
+	}
+
+	private void ProcessEnergyStorageTick()
+	{
+		if (NetEnergy != 0)
+		{
+			CurrentStoredEnergy = Mathf.Clamp(CurrentStoredEnergy + NetEnergy, 0f, MaxEnergyStorage);
+		}
+
+		// Kiểm tra xem có chuyển trạng thái từ Còn Pin <-> Cạn Pin không
+		bool hasPowerNow = (NetEnergy >= 0) || (CurrentStoredEnergy > 0f);
+		if (hasPowerNow != _wasPoweredLastTick)
+		{
+			_wasPoweredLastTick = hasPowerNow;
+			RecalculatePowerGrid();
+			return;
+		}
+
+		PublishEnergyEvent();
+	}
 
 	public void RegisterNode(EnergyNode node)
 	{
@@ -39,19 +79,13 @@ public class PowerGridManager : MonoBehaviour
 		}
 	}
 
-	// ================== QUẢN LÝ CÔNG TRÌNH ==================
-
 	public void RegisterBuilding(BuildingLifecycle building)
 	{
 		if (!_registeredBuildings.Contains(building))
 		{
 			_registeredBuildings.Add(building);
-
-			// Nếu công trình này có EnergyNode thì cũng kết nối mạng lưới
 			if (building.TryGetComponent<EnergyNode>(out var node))
-			{
 				RegisterNode(node);
-			}
 
 			RecalculatePowerGrid();
 		}
@@ -62,22 +96,18 @@ public class PowerGridManager : MonoBehaviour
 		if (_registeredBuildings.Remove(building))
 		{
 			if (building.TryGetComponent<EnergyNode>(out var node))
-			{
 				UnregisterNode(node);
-			}
 
 			RecalculatePowerGrid();
 		}
 	}
 
-	// ================== TÍNH TOÁN CÁN CÂN ĐIỆN & THÔNG MẠCH ==================
-
 	public void RecalculatePowerGrid()
 	{
 		TotalProduction = 0;
 		TotalConsumption = 0;
+		MaxEnergyStorage = _baseEnergyStorage;
 
-		// 1. Tìm các Node đang phát ra điện trực tiếp (MainBase, Generator)
 		List<EnergyNode> powerSources = new();
 
 		foreach (var b in _registeredBuildings)
@@ -90,23 +120,23 @@ public class PowerGridManager : MonoBehaviour
 			{
 				TotalProduction += data.EnergyProduction;
 				if (b.TryGetComponent<EnergyNode>(out var node))
-				{
 					powerSources.Add(node);
-				}
 			}
 
 			if (data.EnergyUpkeep > 0)
-			{
 				TotalConsumption += data.EnergyUpkeep;
-			}
+
+			// Cộng dồn dung lượng Pin nếu công trình là trạm lưu trữ điện
+			// (Mở comment dòng dưới sau khi thêm biến EnergyStorageCapacity vào BuildingData)
+			// if (data.EnergyStorageCapacity > 0) MaxEnergyStorage += data.EnergyStorageCapacity;
 		}
 
-		// 2. Lan truyền nguồn điện qua mạng lưới dây dẫn (Breadth-First Search / Flood Fill)
+		CurrentStoredEnergy = Mathf.Clamp(CurrentStoredEnergy, 0f, MaxEnergyStorage);
+
+		// Lan truyền BFS
 		HashSet<EnergyNode> energizedNodes = new();
 		Queue<EnergyNode> queue = new Queue<EnergyNode>(powerSources);
-
-		foreach (var src in powerSources)
-			energizedNodes.Add(src);
+		foreach (var src in powerSources) energizedNodes.Add(src);
 
 		while (queue.Count > 0)
 		{
@@ -121,8 +151,9 @@ public class PowerGridManager : MonoBehaviour
 			}
 		}
 
-		// 3. Đánh giá trạng thái từng công trình
-		bool hasGlobalSurplus = NetEnergy >= 0;
+		// Đủ điện nếu sản xuất >= tiêu thụ HOẶC trong Pin vẫn còn điện dự trữ
+		bool hasGlobalPower = (NetEnergy >= 0) || (CurrentStoredEnergy > 0f);
+		_wasPoweredLastTick = hasGlobalPower;
 
 		foreach (var b in _registeredBuildings)
 		{
@@ -130,24 +161,28 @@ public class PowerGridManager : MonoBehaviour
 			var data = b.GetComponent<PlacedBuildingInfo>()?.Data;
 			if (data == null) continue;
 
-			// Công trình không tốn điện luôn hoạt động
 			if (data.EnergyUpkeep <= 0)
 			{
 				b.SetPowered(true);
 				continue;
 			}
 
-			// Công trình cần điện: phải đủ điện tổng VÀ nằm trong tầm phủ sóng của 1 node đang có điện
 			bool inCoverage = IsCoveredByEnergizedNode(b.transform.position, energizedNodes);
-			b.SetPowered(hasGlobalSurplus && inCoverage);
+			b.SetPowered(hasGlobalPower && inCoverage);
 		}
 
-		// 4. Phát sự kiện cập nhật Resource UI
+		PublishEnergyEvent();
+	}
+
+	private void PublishEnergyEvent()
+	{
 		EventBus.Publish(new EnergyGridChangedEvent
 		{
 			Production = TotalProduction,
 			Consumption = TotalConsumption,
-			Net = NetEnergy
+			Net = NetEnergy,
+			CurrentStorage = CurrentStoredEnergy,
+			MaxStorage = MaxEnergyStorage
 		});
 	}
 
@@ -156,18 +191,18 @@ public class PowerGridManager : MonoBehaviour
 		foreach (var node in energizedNodes)
 		{
 			if (node == null) continue;
-			float coverageRadius = node.ConnectionRange;
-			if (Vector3.Distance(node.transform.position, pos) <= coverageRadius)
-			{
+			if (Vector3.Distance(node.transform.position, pos) <= node.ConnectionRange)
 				return true;
-			}
 		}
 		return false;
 	}
 }
+
 public struct EnergyGridChangedEvent
 {
 	public int Production;
 	public int Consumption;
 	public int Net;
+	public float CurrentStorage;
+	public float MaxStorage;
 }

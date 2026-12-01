@@ -6,9 +6,12 @@
 // === RESOURCE EVENTS ===
 public struct ResourceChangedEvent
 {
-	public string ResourceType;  // "Wood", "Metal", "Energy"
+	public string ResourceType;  
 	public int NewAmount;
-	public int Delta;            // thay đổi bao nhiêu (+ hoặc -)
+	public int Delta;
+	public int MaxStorage;
+	public int Production;
+	public int Consumption;
 }
 
 // === BUILDING EVENTS ===

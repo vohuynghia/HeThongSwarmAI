@@ -49,6 +49,8 @@ public class BuildingData : ScriptableObject
 	[Tooltip("Bán kính truyền tải/phủ sóng điện của công trình này (0 nếu không phát điện/không phải cột điện)")]
 	[SerializeField] private float _powerRadius = 0f;
 
+	public int EnergyStorageCapacity;
+
 	// Public properties để truy xuất
 	public int EnergyProduction => _energyProduction;
 	public float PowerRadius => _powerRadius;
