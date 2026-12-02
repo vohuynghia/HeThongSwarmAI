@@ -205,6 +205,8 @@ MonoBehaviour:
   _duration: 15
   _extractPerSecond: 10
   _miningBeam: {fileID: 1237088061153950909}
-  _hoverHeight: 2.2
+  _hoverHeight: 3.3
   _orbitRadius: 1.4
   _orbitSpeed: 90
+  _tiltAngle: 20
+  _bankAngle: 0

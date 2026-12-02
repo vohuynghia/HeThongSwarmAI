@@ -11,6 +11,8 @@ public class MiningTotem : MonoBehaviour
     [SerializeField] private float _hoverHeight = 2.2f;
     [SerializeField] private float _orbitRadius = 1.4f;
     [SerializeField] private float _orbitSpeed = 90f; // Độ/giây
+    [SerializeField, Range(-45f, 45f)] private float _tiltAngle = 20f; // Góc chúi mũi xuống quặng
+    [SerializeField, Range(-45f, 45f)] private float _bankAngle = 15f; // Góc nghiêng cánh khi lượn vòng tròn
 
     private ResourceDeposit _targetDeposit;
     private float _lifeTimer;
@@ -58,15 +60,17 @@ public class MiningTotem : MonoBehaviour
         Vector3 offset = new Vector3(Mathf.Cos(rad) * _orbitRadius, _hoverHeight, Mathf.Sin(rad) * _orbitRadius);
         transform.position = _targetDeposit.transform.position + offset;
 
-        // Hướng đầu Drone nhìn xuống tâm vỉa quặng
-        Vector3 lookTarget = _targetDeposit.transform.position + Vector3.up * 0.4f;
-        transform.LookAt(lookTarget);
+        // Hướng mặt Drone nhìn ngang vào tâm vỉa quặng, sau đó cộng thêm góc chúi mũi (_tiltAngle) và nghiêng cánh (_bankAngle)
+        Vector3 flatLookTarget = new Vector3(_targetDeposit.transform.position.x, transform.position.y, _targetDeposit.transform.position.z);
+        Quaternion baseRotation = Quaternion.LookRotation(flatLookTarget - transform.position);
+        transform.rotation = baseRotation * Quaternion.Euler(_tiltAngle, 0f, _bankAngle);
 
         if (_miningBeam != null)
         {
+            Vector3 beamTarget = _targetDeposit.transform.position + Vector3.up * 0.4f;
             _miningBeam.positionCount = 2;
             _miningBeam.SetPosition(0, transform.position);
-            _miningBeam.SetPosition(1, lookTarget);
+            _miningBeam.SetPosition(1, beamTarget);
         }
     }
 }

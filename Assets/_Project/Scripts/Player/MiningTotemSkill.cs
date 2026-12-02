@@ -5,13 +5,24 @@ public class MiningTotemSkill : MonoBehaviour
 	[Header("Skill Settings")]
 	[SerializeField] private KeyCode _skillKey = KeyCode.Q;
 	[SerializeField] private GameObject _totemPrefab;
-	[SerializeField] private float _searchRadius = 5f;
+	[SerializeField] private LayerMask _groundLayer;
+	[SerializeField] private float _mouseSearchRadius = 4.5f;
+	[SerializeField] private float _playerSearchRadius = 8f;
 	[SerializeField] private float _cooldown = 10f;
 
 	private float _cooldownTimer;
+	private Camera _mainCam;
+	private Transform _actualPlayerTransform;
 
 	public float CooldownRemaining => Mathf.Max(0f, _cooldownTimer);
 	public float CooldownDuration => _cooldown;
+
+	private void Awake()
+	{
+		_mainCam = Camera.main;
+		var rb = GetComponentInChildren<Rigidbody>();
+		_actualPlayerTransform = rb != null ? rb.transform : transform;
+	}
 
 	private void Update()
 	{
@@ -19,9 +30,7 @@ public class MiningTotemSkill : MonoBehaviour
 			_cooldownTimer -= Time.deltaTime;
 
 		if (Input.GetKeyDown(_skillKey))
-		{
 			TrySummonTotem();
-		}
 	}
 
 	public void TrySummonTotem()
@@ -32,29 +41,39 @@ public class MiningTotemSkill : MonoBehaviour
 			return;
 		}
 
-		// Tìm vỉa quặng bất kỳ (Carbonium hoặc Metal) gần Mecha
-		ResourceDeposit nearestDeposit = ResourceDeposit.FindDepositAt(transform.position, _searchRadius);
-		if (nearestDeposit == null)
+		ResourceDeposit targetDeposit = null;
+
+		// 1. Ưu tiên tìm vỉa quặng tại vị trí con trỏ chuột
+		if (_mainCam != null)
 		{
-			Debug.Log("[MiningTotemSkill] Không có vỉa tài nguyên nào trong tầm để đặt Totem!");
+			Ray ray = _mainCam.ScreenPointToRay(Input.mousePosition);
+			if (Physics.Raycast(ray, out RaycastHit hit, 200f, _groundLayer))
+			{
+				targetDeposit = ResourceDeposit.FindDepositAt(hit.point, _mouseSearchRadius);
+			}
+		}
+
+		// 2. Nếu chuột không chỉ vào quặng, tìm quặng gần vị trí Mecha đứng
+		if (targetDeposit == null)
+		{
+			targetDeposit = ResourceDeposit.FindDepositAt(_actualPlayerTransform.position, _playerSearchRadius);
+		}
+
+		if (targetDeposit == null)
+		{
+			Debug.Log("[MiningTotemSkill] Không có vỉa tài nguyên nào tại vị trí chuột hoặc quanh Mecha!");
 			return;
 		}
 
 		if (_totemPrefab != null)
 		{
-			// Triệu hồi Totem ngay bên cạnh vỉa quặng (lệch về phía Mecha 1.2m để không đè tâm quặng)
-			Vector3 dirToPlayer = (transform.position - nearestDeposit.transform.position).normalized;
-			if (dirToPlayer == Vector3.zero) dirToPlayer = Vector3.back;
-			Vector3 spawnPos = nearestDeposit.transform.position + Vector3.up * 2.2f;
-
+			Vector3 spawnPos = targetDeposit.transform.position + Vector3.up * 2.2f;
 			GameObject totemObj = Instantiate(_totemPrefab, spawnPos, Quaternion.identity);
 			if (totemObj.TryGetComponent<MiningTotem>(out var totem))
-			{
-				totem.Init(nearestDeposit);
-			}
+				totem.Init(targetDeposit);
 
 			_cooldownTimer = _cooldown;
-			Debug.Log($"[MiningTotemSkill] Triệu hồi Totem khai thác {nearestDeposit.ResourceType}!");
+			Debug.Log($"[MiningTotemSkill] Triệu hồi Drone khai thác {targetDeposit.ResourceType}!");
 		}
 	}
 }
