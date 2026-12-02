@@ -49,6 +49,16 @@ public class BuildingData : ScriptableObject
 	[Tooltip("Bán kính truyền tải/phủ sóng điện của công trình này (0 nếu không phát điện/không phải cột điện)")]
 	[SerializeField] private float _powerRadius = 0f;
 
+	[Header("Resource Mining")]
+	[Tooltip("Tích chọn nếu công trình này bắt buộc phải đặt trên vỉa quặng (Carbonium Miner, Metal Miner)")]
+	public bool RequiresDeposit = false;
+
+	[Tooltip("Loại tài nguyên mà máy này chuyên khai thác")]
+	public ResourceType TargetResourceType = ResourceType.Carbonium;
+
+	[Tooltip("Sản lượng khai thác mỗi giây (hiển thị trên RiftResourceHUD)")]
+	public int MiningRatePerSecond = 15;
+
 	public int EnergyStorageCapacity;
 
 	// Public properties để truy xuất

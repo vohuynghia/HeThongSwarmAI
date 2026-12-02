@@ -359,7 +359,8 @@ public class BuildingPlacer : MonoBehaviour
 		Vector3Int gridPos = GetGridPositionFromMouse();
 		if (gridPos == Vector3Int.one * -999) return;
 
-		if (!GridManager.Instance.CanPlace(gridPos)) return;
+		Vector3 worldPos = GridManager.Instance.GridToWorld(gridPos);
+		if (!GridManager.Instance.CanPlace(gridPos) || !IsValidDepositCondition(worldPos)) return;
 
 		if (!ResourceManager.Instance.SpendMultiple(_selectedBuilding.GetCosts())) return;
 
@@ -424,12 +425,13 @@ public class BuildingPlacer : MonoBehaviour
 		SpawnPreview(_selectedBuilding);
 	}
 
-	void TryDropMovedBuilding()
+void TryDropMovedBuilding()
 	{
 		Vector3Int gridPos = GetGridPositionFromMouse();
 		if (gridPos == Vector3Int.one * -999) return;
 
-		if (!GridManager.Instance.CanPlace(gridPos)) return;
+		Vector3 worldPos = GridManager.Instance.GridToWorld(gridPos);
+		if (!GridManager.Instance.CanPlace(gridPos) || !IsValidDepositCondition(worldPos)) return;
 
 		SpawnBuildingAt(gridPos, _selectedBuilding, false);
 
@@ -605,7 +607,7 @@ public class BuildingPlacer : MonoBehaviour
 		_previewObject.transform.position = worldPos + Vector3.up * 0.1f;
 
 		bool hasResources = (_mode == PlacementMode.Moving) || HasEnoughResourcesForSelected();
-		bool canPlace = GridManager.Instance.CanPlace(gridPos) && hasResources;
+		bool canPlace = GridManager.Instance.CanPlace(gridPos) && IsValidDepositCondition(worldPos) && hasResources;
 
 		SetPreviewColor(canPlace);
 	}
@@ -665,5 +667,14 @@ public class BuildingPlacer : MonoBehaviour
 				return false;
 		}
 		return true;
+	}
+
+	bool IsValidDepositCondition(Vector3 worldPos)
+	{
+		if (_selectedBuilding == null || !_selectedBuilding.RequiresDeposit)
+			return true;
+
+		var deposit = ResourceDeposit.FindDepositAt(worldPos, 2.5f, _selectedBuilding.TargetResourceType, mustBeUnoccupied: true);
+		return deposit != null;
 	}
 }

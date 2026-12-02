@@ -18,16 +18,20 @@ MonoBehaviour:
   Category: 3
   Width: 1
   Height: 1
-  CarboniumCost: 30
-  MetalCost: 20
+  CarboniumCost: 50
+  MetalCost: 0
   EnergyCost: 0
   Requirement: None
   Health: 100
-  BuildTime: 20
+  BuildTime: 10
   Damage: 0
   FireRate: 0
   Range: 0
-  EnergyUpkeep: 15
+  EnergyUpkeep: 20
   Prefab: {fileID: 312894564011032502, guid: 283ba9be0663d1a418af01802d57f725, type: 3}
   _energyProduction: 0
   _powerRadius: 0
+  RequiresDeposit: 1
+  TargetResourceType: 2
+  MiningRatePerSecond: 1
+  EnergyStorageCapacity: 0

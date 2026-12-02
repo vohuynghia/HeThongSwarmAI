@@ -32,3 +32,7 @@ MonoBehaviour:
   Prefab: {fileID: 7110154740413769812, guid: 82408a3067a401a479c6f005180ea759, type: 3}
   _energyProduction: 0
   _powerRadius: 0
+  RequiresDeposit: 0
+  TargetResourceType: 2
+  MiningRatePerSecond: 15
+  EnergyStorageCapacity: 0
