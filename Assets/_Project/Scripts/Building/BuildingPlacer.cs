@@ -20,6 +20,7 @@ public class BuildingPlacer : MonoBehaviour
 	[SerializeField] private LayerMask _groundLayer;
 	[SerializeField] private Material _previewValidMaterial;
 	[SerializeField] private Material _previewInvalidMaterial;
+	[SerializeField] private PlacementGridVisualizer _gridVisualizer;
 
 	[Header("Move / Sell")]
 	[SerializeField, Range(0f, 1f)] private float _sellRefundPercent = 0.5f;
@@ -57,6 +58,7 @@ public class BuildingPlacer : MonoBehaviour
 		if (Instance != null && Instance != this) { Destroy(gameObject); return; }
 		Instance = this;
 		_camera = Camera.main;
+		if (_gridVisualizer == null) _gridVisualizer = GetComponent<PlacementGridVisualizer>();
 	}
 
 	private void Update()
@@ -359,8 +361,8 @@ public class BuildingPlacer : MonoBehaviour
 		Vector3Int gridPos = GetGridPositionFromMouse();
 		if (gridPos == Vector3Int.one * -999) return;
 
-		Vector3 worldPos = GridManager.Instance.GridToWorld(gridPos);
-		if (!GridManager.Instance.CanPlace(gridPos) || !IsValidDepositCondition(worldPos)) return;
+		Vector3 centerWorldPos = GetBuildingCenterWorldPos(gridPos, _selectedBuilding);
+		if (!GridManager.Instance.CanPlaceArea(gridPos, _selectedBuilding.Width, _selectedBuilding.Height) || !IsValidDepositCondition(centerWorldPos)) return;
 
 		if (!ResourceManager.Instance.SpendMultiple(_selectedBuilding.GetCosts())) return;
 
@@ -419,19 +421,19 @@ public class BuildingPlacer : MonoBehaviour
 		_selectedBuilding = info.Data;
 		_isHoldingMovedBuilding = true;
 
-		GridManager.Instance.RemoveFromGrid(info.GridPosition);
+		GridManager.Instance.RemoveAreaFromGrid(info.GridPosition, info.Data);
 		Destroy(info.gameObject);
 
 		SpawnPreview(_selectedBuilding);
 	}
 
-void TryDropMovedBuilding()
+	void TryDropMovedBuilding()
 	{
 		Vector3Int gridPos = GetGridPositionFromMouse();
 		if (gridPos == Vector3Int.one * -999) return;
 
-		Vector3 worldPos = GridManager.Instance.GridToWorld(gridPos);
-		if (!GridManager.Instance.CanPlace(gridPos) || !IsValidDepositCondition(worldPos)) return;
+		Vector3 centerWorldPos = GetBuildingCenterWorldPos(gridPos, _selectedBuilding);
+		if (!GridManager.Instance.CanPlaceArea(gridPos, _selectedBuilding.Width, _selectedBuilding.Height) || !IsValidDepositCondition(centerWorldPos)) return;
 
 		SpawnBuildingAt(gridPos, _selectedBuilding, false);
 
@@ -481,7 +483,7 @@ void TryDropMovedBuilding()
 		var gridPos = info.GridPosition;
 
 		ClearHoverHighlight();
-		GridManager.Instance.RemoveFromGrid(gridPos);
+		GridManager.Instance.RemoveAreaFromGrid(info.GridPosition, info.Data);
 		Destroy(info.gameObject);
 
 		foreach (var kvp in data.GetCosts())
@@ -553,8 +555,8 @@ void TryDropMovedBuilding()
 
 	void SpawnBuildingAt(Vector3Int gridPos, BuildingData data, bool isNewConstruction = true)
 	{
-		Vector3 worldPos = GridManager.Instance.GridToWorld(gridPos);
-		GameObject obj = Instantiate(data.Prefab, worldPos, Quaternion.identity);
+		Vector3 worldPos = GetBuildingCenterWorldPos(gridPos, data);
+		GameObject obj = Instantiate(data.Prefab, worldPos, data.Prefab.transform.rotation);
 
 		if (!obj.TryGetComponent<PlacedBuildingInfo>(out var info))
 			info = obj.AddComponent<PlacedBuildingInfo>();
@@ -568,7 +570,7 @@ void TryDropMovedBuilding()
 		else
 			lifecycle.SetActiveInstantly();
 
-		GridManager.Instance.PlaceOnGrid(gridPos, obj, data);
+		GridManager.Instance.PlaceAreaOnGrid(gridPos, obj, data);
 		ClearPreview();
 	}
 
@@ -594,22 +596,33 @@ void TryDropMovedBuilding()
 	{
 		if (_previewObject != null) Destroy(_previewObject);
 		_previewObject = null;
+		if (_gridVisualizer != null) _gridVisualizer.Hide();
 	}
 
 	void UpdatePreviewPosition()
 	{
-		if (_previewObject == null) return;
+		if (_previewObject == null || _selectedBuilding == null) return;
 
 		Vector3Int gridPos = GetGridPositionFromMouse();
-		if (gridPos == Vector3Int.one * -999) return;
+		if (gridPos == Vector3Int.one * -999)
+		{
+			if (_gridVisualizer != null) _gridVisualizer.Hide();
+			return;
+		}
 
-		Vector3 worldPos = GridManager.Instance.GridToWorld(gridPos);
-		_previewObject.transform.position = worldPos + Vector3.up * 0.1f;
+		Vector3 centerWorldPos = GetBuildingCenterWorldPos(gridPos, _selectedBuilding);
+		_previewObject.transform.position = centerWorldPos + Vector3.up * 0.05f;
+		_previewObject.transform.rotation = _selectedBuilding.Prefab.transform.rotation;
 
 		bool hasResources = (_mode == PlacementMode.Moving) || HasEnoughResourcesForSelected();
-		bool canPlace = GridManager.Instance.CanPlace(gridPos) && IsValidDepositCondition(worldPos) && hasResources;
+		bool validDeposit = IsValidDepositCondition(centerWorldPos);
+		bool areaFree = GridManager.Instance.CanPlaceArea(gridPos, _selectedBuilding.Width, _selectedBuilding.Height);
+		bool canPlace = areaFree && validDeposit && hasResources;
 
 		SetPreviewColor(canPlace);
+
+		if (_gridVisualizer != null)
+			_gridVisualizer.UpdateVisual(gridPos, _selectedBuilding, validDeposit && hasResources);
 	}
 
 	void ExitMode()
@@ -627,6 +640,7 @@ void TryDropMovedBuilding()
 
 		if (BuildingToolbarManager.Instance != null)
 			BuildingToolbarManager.Instance.Deselect();
+		if (_gridVisualizer != null) _gridVisualizer.Hide();
 	}
 
 	public void CancelPlacement()
@@ -655,7 +669,12 @@ void TryDropMovedBuilding()
 		if (material == null) return;
 
 		foreach (var renderer in _previewObject.GetComponentsInChildren<Renderer>())
-			renderer.material = material;
+		{
+			Material[] mats = new Material[renderer.sharedMaterials.Length];
+			for (int i = 0; i < mats.Length; i++)
+				mats[i] = material;
+			renderer.sharedMaterials = mats;
+		}
 	}
 
 	bool HasEnoughResourcesForSelected()
@@ -676,5 +695,12 @@ void TryDropMovedBuilding()
 
 		var deposit = ResourceDeposit.FindDepositAt(worldPos, 2.5f, _selectedBuilding.TargetResourceType, mustBeUnoccupied: true);
 		return deposit != null;
+	}
+	
+	Vector3 GetBuildingCenterWorldPos(Vector3Int originGridPos, BuildingData data)
+	{
+		Vector3 corner = GridManager.Instance.GridToWorld(originGridPos);
+		float cellSize = GridManager.Instance.CellSize;
+		return corner + new Vector3(data.Width * cellSize * 0.5f, 0f, data.Height * cellSize * 0.5f);
 	}
 }
